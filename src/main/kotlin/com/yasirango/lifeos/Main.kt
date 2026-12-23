@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -243,6 +244,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "LifeOS",
+        icon = painterResource("icon.png"),
         state = rememberWindowState(width = 1320.dp, height = 840.dp)
     ) {
         LifeOSTheme(state.theme) {
