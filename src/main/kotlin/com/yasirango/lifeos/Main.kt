@@ -1,5 +1,6 @@
 package com.yasirango.lifeos
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,10 +17,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.yasirango.lifeos.data.*
@@ -41,6 +45,7 @@ private fun levelFor(xp: Int): Int = floor(sqrt(xp / 150.0)).toInt() + 1
 private fun xpFloor(level: Int): Int = 150 * (level - 1) * (level - 1)
 
 fun main() = application {
+    val windowState = rememberWindowState(width = 1320.dp, height = 840.dp)
     var state by remember { mutableStateOf(Storage.load().also { Storage.snapshotDaily(it) }) }
     var currentView by remember { mutableStateOf(NavView.Dashboard) }
     var timerLeft by remember { mutableStateOf(3000) }
@@ -245,7 +250,8 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "LifeOS",
         icon = painterResource("icon.png"),
-        state = rememberWindowState(width = 1320.dp, height = 840.dp)
+        undecorated = true,
+        state = windowState
     ) {
         LifeOSTheme(state.theme) {
             val p = LocalPalette.current
@@ -255,339 +261,417 @@ fun main() = application {
             val title = TITLES[min(6, (level - 1) / 4)]
             val maxStreak = state.habits.maxOfOrNull { habitStreak(it) } ?: 0
 
-            Box(modifier = Modifier.fillMaxSize().background(p.bg)) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    // Sidebar
-                    Column(
+            Column(modifier = Modifier.fillMaxSize().background(p.bg).border(1.dp, p.line)) {
+                // Custom Draggable Title Bar (matches app theme)
+                WindowDraggableArea {
+                    Row(
                         modifier = Modifier
-                            .width(224.dp)
-                            .fillMaxHeight()
+                            .fillMaxWidth()
+                            .height(34.dp)
                             .background(p.sidebar)
                             .border(1.dp, p.line)
-                            .padding(horizontal = 14.dp, vertical = 22.dp)
+                            .padding(start = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("LIFEOS", color = p.accent, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp, modifier = Modifier.padding(start = 12.dp))
-                        Text("PERSONAL COMMAND CENTER", color = p.muted, fontSize = 10.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 16.dp))
+                        Image(
+                            painter = painterResource("icon.png"),
+                            contentDescription = "LifeOS",
+                            modifier = Modifier.size(16.dp).clip(RoundedCornerShape(4.dp))
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("LifeOS", color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.weight(1f))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.p1)
-                                .border(1.dp, p.line, RoundedCornerShape(16.dp)).padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        // Minimize
+                        Box(
+                            modifier = Modifier.size(width = 44.dp, height = 34.dp)
+                                .clickable { windowState.isMinimized = true },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                                    .background(Brush.linearGradient(listOf(p.primary, p.accent))),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("$level", color = Color(0xFF07102A), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                            }
-                            Column {
-                                Text(state.name, color = p.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("$title · 🔥 $maxStreak day streak", color = p.muted, fontSize = 11.sp)
-                            }
+                            Text("—", color = p.muted, fontSize = 12.sp)
                         }
-
-                        Spacer(Modifier.height(14.dp))
-
-                        Column(
-                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            NavView.entries.forEach { view ->
-                                val selected = view == currentView
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (selected) Brush.horizontalGradient(listOf(Color(0xFF2A2070), p.p2))
-                                            else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                                        )
-                                        .clickable { currentView = view }
-                                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Text(view.icon, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
-                                    Text(view.label, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MiniButton("Export backup", onClick = ::exportBackup)
-                            MiniButton("Import backup", onClick = ::importBackup)
-                        }
-                    }
-
-                    // Main Content
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 38.dp, vertical = 22.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.p1)
-                                .border(1.dp, p.line, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
-                                    .background(Brush.linearGradient(listOf(p.primary, p.accent))),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("$level", color = Color(0xFF07102A), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(title, color = p.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    Text("${state.xp - floorXp}/${nextXp - floorXp} XP to level ${level + 1}", color = p.muted, fontSize = 13.sp)
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                LifeOSProgressBar((state.xp - floorXp).toFloat() / max(1, nextXp - floorXp))
-                            }
-                            Text("🪙 ${state.coins}", color = p.amber, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        }
-
-                        Spacer(Modifier.height(26.dp))
-
-                        when (currentView) {
-                            NavView.Dashboard -> DashboardScreen(
-                                state = state,
-                                timerLeftSec = timerLeft,
-                                timerRunning = timerRunning,
-                                onToggleTimer = { timerRunning = !timerRunning },
-                                onResetTimer = { timerRunning = false; timerLeft = 3000 },
-                                onLog25Min = {
-                                    val fm = state.focus.toMutableMap()
-                                    fm[todayStr] = (fm[todayStr] ?: 0) + 25
-                                    updateState(state.copy(focus = fm))
-                                    showToast("Logged. Manual logs earn no XP.")
-                                },
-                                onToggleHabit = ::toggleHabit,
-                                onToggleTask = ::toggleTask,
-                                onAddTask = { text ->
-                                    updateState(state.copy(tasks = state.tasks + TaskItem(state.id, text, todayStr, false), id = state.id + 1))
-                                },
-                                onDeleteTask = { t -> updateState(state.copy(tasks = state.tasks.filter { it.id != t.id })) },
-                                scoreForDate = ::scoreForDate,
-                                prodScore = prodScore,
-                                focusScore = focusScore,
-                                consistencyScore = consistencyScore,
-                                habitStreak = ::habitStreak
-                            )
-                            NavView.Habits -> HabitsScreen(
-                                state = state,
-                                onToggleHabit = ::toggleHabit,
-                                onAddHabit = { name, cat ->
-                                    updateState(state.copy(habits = state.habits + Habit(state.id, name, cat), id = state.id + 1))
-                                },
-                                onDeleteHabit = { h -> updateState(state.copy(habits = state.habits.filter { it.id != h.id })) },
-                                onFreezeYesterday = {
-                                    val y = today.minusDays(1).toString()
-                                    if (state.fz > 0 && state.fd[y] != 1) {
-                                        val fd = state.fd.toMutableMap()
-                                        fd[y] = 1
-                                        updateState(state.copy(fz = state.fz - 1, fd = fd))
-                                        showToast("Yesterday frozen")
-                                    }
-                                },
-                                habitStreak = ::habitStreak,
-                                habitBest = ::habitBest,
-                                scoreForDate = ::scoreForDate
-                            )
-                            NavView.Goals -> GoalsScreen(
-                                state = state,
-                                onAddGoal = { t, due ->
-                                    updateState(state.copy(goals = state.goals + Goal(state.id, t, due), id = state.id + 1))
-                                },
-                                onDeleteGoal = { g -> updateState(state.copy(goals = state.goals.filter { it.id != g.id })) },
-                                onAddMilestone = { g, t ->
-                                    val updated = state.goals.map { if (it.id == g.id) it.copy(ms = it.ms + Milestone(t, false)) else it }
-                                    updateState(state.copy(goals = updated))
-                                },
-                                onToggleMilestone = { g, i ->
-                                    val k = "m${g.id}$i"
-                                    val gx = state.gx.toMutableMap()
-                                    val ms = g.ms.toMutableList()
-                                    val m = ms[i]
-                                    var nextState = state
-                                    ms[i] = m.copy(d = !m.d)
-                                    if (!m.d) {
-                                        val (s2, got) = award(nextState, 20, "Milestone")
-                                        gx[k] = got
-                                        nextState = s2.copy(gx = gx)
+                        // Maximize / Restore
+                        Box(
+                            modifier = Modifier.size(width = 44.dp, height = 34.dp)
+                                .clickable {
+                                    windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
+                                        WindowPlacement.Floating
                                     } else {
-                                        val (s2, _) = award(nextState, -(gx[k] ?: 0), "Milestone undone")
-                                        gx.remove(k)
-                                        nextState = s2.copy(gx = gx)
-                                    }
-                                    val allDone = ms.isNotEmpty() && ms.all { it.d }
-                                    var bFlag = g.b
-                                    if (allDone && g.b == 0) {
-                                        bFlag = 1
-                                        val (s3, _) = award(nextState, 75, "Goal complete")
-                                        nextState = s3
-                                    }
-                                    updateState(nextState.copy(goals = nextState.goals.map { if (it.id == g.id) it.copy(ms = ms, b = bFlag) else it }))
-                                },
-                                onDeleteMilestone = { g, i ->
-                                    val ms = g.ms.toMutableList().apply { removeAt(i) }
-                                    updateState(state.copy(goals = state.goals.map { if (it.id == g.id) it.copy(ms = ms) else it }))
-                                }
-                            )
-                            NavView.Calendar -> CalendarScreen(
-                                state = state,
-                                onAddTaskForDate = { ds, text ->
-                                    updateState(state.copy(tasks = state.tasks + TaskItem(state.id, text, ds, false), id = state.id + 1))
-                                },
-                                onToggleTask = ::toggleTask,
-                                onDeleteTask = { t -> updateState(state.copy(tasks = state.tasks.filter { it.id != t.id })) },
-                                scoreForDate = ::scoreForDate
-                            )
-                            NavView.Study -> StudyScreen(
-                                state = state,
-                                onAddCourse = { c -> updateState(state.copy(courses = state.courses + c)) },
-                                onSaveNote = { noteId, course, titleText, bodyText ->
-                                    if (noteId != null) {
-                                        val updated = state.notes.map { if (it.id == noteId) it.copy(title = titleText, body = bodyText) else it }
-                                        updateState(state.copy(notes = updated))
-                                        showToast("Note saved")
-                                        noteId
-                                    } else {
-                                        val newId = state.id
-                                        val newNote = StudyNote(newId, course, titleText, bodyText, todayStr)
-                                        var nextState = state.copy(notes = state.notes + newNote, id = newId + 1)
-                                        if (bodyText.length >= 80) {
-                                            val (s2, _) = award(nextState, 10, "Study note")
-                                            nextState = s2
-                                        }
-                                        updateState(nextState)
-                                        showToast("Note saved")
-                                        newId
+                                        WindowPlacement.Maximized
                                     }
                                 },
-                                onDeleteNote = { n -> updateState(state.copy(notes = state.notes.filter { it.id != n.id })) }
-                            )
-                            NavView.Journal -> JournalScreen(
-                                state = state,
-                                onUpdateEntry = { ds, entry ->
-                                    val jr = state.jr.toMutableMap()
-                                    var updatedEntry = entry
-                                    var nextState = state
-                                    if (entry.x == 0 && (entry.w + entry.l + entry.t).length >= 60) {
-                                        updatedEntry = entry.copy(x = 1)
-                                        val (s2, _) = award(nextState, 10, "Journal entry")
-                                        nextState = s2
-                                    }
-                                    jr[ds] = updatedEntry
-                                    updateState(nextState.copy(jr = jr))
-                                }
-                            )
-                            NavView.Analytics -> AnalyticsScreen(
-                                state = state,
-                                level = level,
-                                scoreForDate = ::scoreForDate,
-                                weekKey = weekKey,
-                                onUpdateWeeklyReview = { text ->
-                                    val notes = state.note.toMutableMap()
-                                    notes[weekKey] = text
-                                    updateState(state.copy(note = notes))
-                                }
-                            )
-                            NavView.Trading -> TradingScreen(
-                                state = state,
-                                onToggleRule = { idx ->
-                                    val rc = state.rc.toMutableMap()
-                                    val list = (rc[todayStr] ?: List(state.rules.size) { false }).toMutableList()
-                                    while (list.size <= idx) list.add(false)
-                                    list[idx] = !list[idx]
-                                    rc[todayStr] = list
-                                    updateState(state.copy(rc = rc))
-                                },
-                                onAddTrade = { inst, rVal, note, followed ->
-                                    val newTrade = Trade(todayStr, inst, rVal, note, followed)
-                                    val (s2, _) = award(state.copy(trades = state.trades + newTrade), if (followed) 10 else 5, "Trade logged")
-                                    updateState(s2)
-                                }
-                            )
-                            NavView.Backups -> BackupsScreen(
-                                state = state,
-                                onExport = ::exportBackup,
-                                onImport = ::importBackup,
-                                onRestoreSnapshot = { snap ->
-                                    updateState(snap)
-                                    showToast("Snapshot restored")
-                                }
-                            )
-                            NavView.Quests -> QuestsScreen(
-                                state = state,
-                                dailyQuests = dailyQuests,
-                                weeklyQuests = weeklyQuests,
-                                onClaimQuest = { q ->
-                                    if (state.qc[q.key] != 1 && q.current >= q.goal) {
-                                        val qc = state.qc.toMutableMap()
-                                        qc[q.key] = 1
-                                        val (s2, _) = award(state.copy(qc = qc), q.xp, "Quest complete", free = true)
-                                        updateState(s2)
-                                    }
-                                }
-                            )
-                            NavView.Recovery -> RecoveryScreen(
-                                state = state,
-                                onSaveRecovery = { hours, energy ->
-                                    val sl = state.sl.toMutableMap()
-                                    val existing = sl[todayStr] ?: RecoveryLog()
-                                    var updated = existing.copy(h = hours, e = energy)
-                                    var nextState = state
-                                    if (existing.x == 0) {
-                                        updated = updated.copy(x = 1)
-                                        val (s2, _) = award(nextState, 5, "Recovery logged")
-                                        nextState = s2
-                                    }
-                                    sl[todayStr] = updated
-                                    updateState(nextState.copy(sl = sl))
-                                }
-                            )
-                            NavView.Achievements -> AchievementsScreen(
-                                state = state,
-                                level = level,
-                                habitStreak = ::habitStreak,
-                                habitBest = ::habitBest,
-                                onSelectTheme = { theme -> updateState(state.copy(theme = theme)) }
-                            )
-                            NavView.Rewards -> RewardsScreen(
-                                state = state,
-                                onBuyFreeze = {
-                                    if (state.coins >= 300) {
-                                        updateState(state.copy(coins = state.coins - 300, fz = state.fz + 1))
-                                        showToast("Streak freeze added")
-                                    }
-                                },
-                                onClaimReward = { r ->
-                                    if (state.coins >= r.c) {
-                                        updateState(state.copy(coins = state.coins - r.c))
-                                        showToast("Enjoy: ${r.t}")
-                                    }
-                                },
-                                onDeleteReward = { r -> updateState(state.copy(rewards = state.rewards.filter { it.id != r.id })) },
-                                onAddReward = { t, c ->
-                                    updateState(state.copy(rewards = state.rewards + Reward(state.id, t, c), id = state.id + 1))
-                                }
-                            )
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("□", color = p.muted, fontSize = 13.sp)
+                        }
+                        // Close
+                        Box(
+                            modifier = Modifier.size(width = 44.dp, height = 34.dp)
+                                .clickable { exitApplication() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("×", color = p.muted, fontSize = 16.sp)
                         }
                     }
                 }
 
-                toastMsg?.let { msg ->
-                    Box(
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Brush.horizontalGradient(listOf(p.primary, p.accent)))
-                            .padding(horizontal = 18.dp, vertical = 11.dp)
-                    ) {
-                        Text(msg, color = Color(0xFF07102A), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        // Sidebar
+                        Column(
+                            modifier = Modifier
+                                .width(224.dp)
+                                .fillMaxHeight()
+                                .background(p.sidebar)
+                                .border(1.dp, p.line)
+                                .padding(horizontal = 14.dp, vertical = 22.dp)
+                        ) {
+                            // Gradient LIFEOS Logo
+                            Text(
+                                text = "LIFEOS",
+                                style = TextStyle(
+                                    brush = Brush.horizontalGradient(listOf(p.primary, p.accent)),
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 4.sp
+                                ),
+                                modifier = Modifier.padding(start = 12.dp)
+                            )
+                            Text("PERSONAL COMMAND CENTER", color = p.muted, fontSize = 10.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 16.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.p1)
+                                    .border(1.dp, p.line, RoundedCornerShape(16.dp)).padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                                        .background(Brush.linearGradient(listOf(p.primary, p.accent))),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("$level", color = Color(0xFF07102A), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                                }
+                                Column {
+                                    Text(state.name, color = p.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("$title · 🔥 $maxStreak day streak", color = p.muted, fontSize = 11.sp)
+                                }
+                            }
+
+                            Spacer(Modifier.height(14.dp))
+
+                            Column(
+                                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                NavView.entries.forEach { view ->
+                                    val selected = view == currentView
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (selected) Brush.horizontalGradient(listOf(Color(0xFF2A2070), p.p2))
+                                                else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                                            )
+                                            .clickable { currentView = view }
+                                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text(view.icon, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
+                                        Text(view.label, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
+                                    }
+                                }
+                            }
+
+                            Spacer(Modifier.height(10.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                MiniButton("Export backup", onClick = ::exportBackup)
+                                MiniButton("Import backup", onClick = ::importBackup)
+                            }
+                        }
+
+                        // Main Content
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 38.dp, vertical = 22.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.p1)
+                                    .border(1.dp, p.line, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
+                                        .background(Brush.linearGradient(listOf(p.primary, p.accent))),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("$level", color = Color(0xFF07102A), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(title, color = p.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text("${state.xp - floorXp}/${nextXp - floorXp} XP to level ${level + 1}", color = p.muted, fontSize = 13.sp)
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    LifeOSProgressBar((state.xp - floorXp).toFloat() / max(1, nextXp - floorXp))
+                                }
+                                Text("🪙 ${state.coins}", color = p.amber, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            }
+
+                            Spacer(Modifier.height(26.dp))
+
+                            when (currentView) {
+                                NavView.Dashboard -> DashboardScreen(
+                                    state = state,
+                                    timerLeftSec = timerLeft,
+                                    timerRunning = timerRunning,
+                                    onToggleTimer = { timerRunning = !timerRunning },
+                                    onResetTimer = { timerRunning = false; timerLeft = 3000 },
+                                    onLog25Min = {
+                                        val fm = state.focus.toMutableMap()
+                                        fm[todayStr] = (fm[todayStr] ?: 0) + 25
+                                        updateState(state.copy(focus = fm))
+                                        showToast("Logged. Manual logs earn no XP.")
+                                    },
+                                    onToggleHabit = ::toggleHabit,
+                                    onToggleTask = ::toggleTask,
+                                    onAddTask = { text ->
+                                        updateState(state.copy(tasks = state.tasks + TaskItem(state.id, text, todayStr, false), id = state.id + 1))
+                                    },
+                                    onDeleteTask = { t -> updateState(state.copy(tasks = state.tasks.filter { it.id != t.id })) },
+                                    scoreForDate = ::scoreForDate,
+                                    prodScore = prodScore,
+                                    focusScore = focusScore,
+                                    consistencyScore = consistencyScore,
+                                    habitStreak = ::habitStreak
+                                )
+                                NavView.Habits -> HabitsScreen(
+                                    state = state,
+                                    onToggleHabit = ::toggleHabit,
+                                    onAddHabit = { name, cat ->
+                                        updateState(state.copy(habits = state.habits + Habit(state.id, name, cat), id = state.id + 1))
+                                    },
+                                    onDeleteHabit = { h -> updateState(state.copy(habits = state.habits.filter { it.id != h.id })) },
+                                    onFreezeYesterday = {
+                                        val y = today.minusDays(1).toString()
+                                        if (state.fz > 0 && state.fd[y] != 1) {
+                                            val fd = state.fd.toMutableMap()
+                                            fd[y] = 1
+                                            updateState(state.copy(fz = state.fz - 1, fd = fd))
+                                            showToast("Yesterday frozen")
+                                        }
+                                    },
+                                    habitStreak = ::habitStreak,
+                                    habitBest = ::habitBest,
+                                    scoreForDate = ::scoreForDate
+                                )
+                                NavView.Goals -> GoalsScreen(
+                                    state = state,
+                                    onAddGoal = { t, due ->
+                                        updateState(state.copy(goals = state.goals + Goal(state.id, t, due), id = state.id + 1))
+                                    },
+                                    onDeleteGoal = { g -> updateState(state.copy(goals = state.goals.filter { it.id != g.id })) },
+                                    onAddMilestone = { g, t ->
+                                        val updated = state.goals.map { if (it.id == g.id) it.copy(ms = it.ms + Milestone(t, false)) else it }
+                                        updateState(state.copy(goals = updated))
+                                    },
+                                    onToggleMilestone = { g, i ->
+                                        val k = "m${g.id}$i"
+                                        val gx = state.gx.toMutableMap()
+                                        val ms = g.ms.toMutableList()
+                                        val m = ms[i]
+                                        var nextState = state
+                                        ms[i] = m.copy(d = !m.d)
+                                        if (!m.d) {
+                                            val (s2, got) = award(nextState, 20, "Milestone")
+                                            gx[k] = got
+                                            nextState = s2.copy(gx = gx)
+                                        } else {
+                                            val (s2, _) = award(nextState, -(gx[k] ?: 0), "Milestone undone")
+                                            gx.remove(k)
+                                            nextState = s2.copy(gx = gx)
+                                        }
+                                        val allDone = ms.isNotEmpty() && ms.all { it.d }
+                                        var bFlag = g.b
+                                        if (allDone && g.b == 0) {
+                                            bFlag = 1
+                                            val (s3, _) = award(nextState, 75, "Goal complete")
+                                            nextState = s3
+                                        }
+                                        updateState(nextState.copy(goals = nextState.goals.map { if (it.id == g.id) it.copy(ms = ms, b = bFlag) else it }))
+                                    },
+                                    onDeleteMilestone = { g, i ->
+                                        val ms = g.ms.toMutableList().apply { removeAt(i) }
+                                        updateState(state.copy(goals = state.goals.map { if (it.id == g.id) it.copy(ms = ms) else it }))
+                                    }
+                                )
+                                NavView.Calendar -> CalendarScreen(
+                                    state = state,
+                                    onAddTaskForDate = { ds, text ->
+                                        updateState(state.copy(tasks = state.tasks + TaskItem(state.id, text, ds, false), id = state.id + 1))
+                                    },
+                                    onToggleTask = ::toggleTask,
+                                    onDeleteTask = { t -> updateState(state.copy(tasks = state.tasks.filter { it.id != t.id })) },
+                                    scoreForDate = ::scoreForDate
+                                )
+                                NavView.Study -> StudyScreen(
+                                    state = state,
+                                    onAddCourse = { c -> updateState(state.copy(courses = state.courses + c)) },
+                                    onSaveNote = { noteId, course, titleText, bodyText ->
+                                        if (noteId != null) {
+                                            val updated = state.notes.map { if (it.id == noteId) it.copy(title = titleText, body = bodyText) else it }
+                                            updateState(state.copy(notes = updated))
+                                            showToast("Note saved")
+                                            noteId
+                                        } else {
+                                            val newId = state.id
+                                            val newNote = StudyNote(newId, course, titleText, bodyText, todayStr)
+                                            var nextState = state.copy(notes = state.notes + newNote, id = newId + 1)
+                                            if (bodyText.length >= 80) {
+                                                val (s2, _) = award(nextState, 10, "Study note")
+                                                nextState = s2
+                                            }
+                                            updateState(nextState)
+                                            showToast("Note saved")
+                                            newId
+                                        }
+                                    },
+                                    onDeleteNote = { n -> updateState(state.copy(notes = state.notes.filter { it.id != n.id })) }
+                                )
+                                NavView.Journal -> JournalScreen(
+                                    state = state,
+                                    onUpdateEntry = { ds, entry ->
+                                        val jr = state.jr.toMutableMap()
+                                        var updatedEntry = entry
+                                        var nextState = state
+                                        if (entry.x == 0 && (entry.w + entry.l + entry.t).length >= 60) {
+                                            updatedEntry = entry.copy(x = 1)
+                                            val (s2, _) = award(nextState, 10, "Journal entry")
+                                            nextState = s2
+                                        }
+                                        jr[ds] = updatedEntry
+                                        updateState(nextState.copy(jr = jr))
+                                    }
+                                )
+                                NavView.Analytics -> AnalyticsScreen(
+                                    state = state,
+                                    level = level,
+                                    scoreForDate = ::scoreForDate,
+                                    weekKey = weekKey,
+                                    onUpdateWeeklyReview = { text ->
+                                        val notes = state.note.toMutableMap()
+                                        notes[weekKey] = text
+                                        updateState(state.copy(note = notes))
+                                    }
+                                )
+                                NavView.Trading -> TradingScreen(
+                                    state = state,
+                                    onToggleRule = { idx ->
+                                        val rc = state.rc.toMutableMap()
+                                        val list = (rc[todayStr] ?: List(state.rules.size) { false }).toMutableList()
+                                        while (list.size <= idx) list.add(false)
+                                        list[idx] = !list[idx]
+                                        rc[todayStr] = list
+                                        updateState(state.copy(rc = rc))
+                                    },
+                                    onAddTrade = { inst, rVal, note, followed ->
+                                        val newTrade = Trade(todayStr, inst, rVal, note, followed)
+                                        val (s2, _) = award(state.copy(trades = state.trades + newTrade), if (followed) 10 else 5, "Trade logged")
+                                        updateState(s2)
+                                    }
+                                )
+                                NavView.Backups -> BackupsScreen(
+                                    state = state,
+                                    onExport = ::exportBackup,
+                                    onImport = ::importBackup,
+                                    onRestoreSnapshot = { snap ->
+                                        updateState(snap)
+                                        showToast("Snapshot restored")
+                                    }
+                                )
+                                NavView.Quests -> QuestsScreen(
+                                    state = state,
+                                    dailyQuests = dailyQuests,
+                                    weeklyQuests = weeklyQuests,
+                                    onClaimQuest = { q ->
+                                        if (state.qc[q.key] != 1 && q.current >= q.goal) {
+                                            val qc = state.qc.toMutableMap()
+                                            qc[q.key] = 1
+                                            val (s2, _) = award(state.copy(qc = qc), q.xp, "Quest complete", free = true)
+                                            updateState(s2)
+                                        }
+                                    }
+                                )
+                                NavView.Recovery -> RecoveryScreen(
+                                    state = state,
+                                    onSaveRecovery = { hours, energy ->
+                                        val sl = state.sl.toMutableMap()
+                                        val existing = sl[todayStr] ?: RecoveryLog()
+                                        var updated = existing.copy(h = hours, e = energy)
+                                        var nextState = state
+                                        if (existing.x == 0) {
+                                            updated = updated.copy(x = 1)
+                                            val (s2, _) = award(nextState, 5, "Recovery logged")
+                                            nextState = s2
+                                        }
+                                        sl[todayStr] = updated
+                                        updateState(nextState.copy(sl = sl))
+                                    }
+                                )
+                                NavView.Achievements -> AchievementsScreen(
+                                    state = state,
+                                    level = level,
+                                    habitStreak = ::habitStreak,
+                                    habitBest = ::habitBest,
+                                    onSelectTheme = { theme -> updateState(state.copy(theme = theme)) }
+                                )
+                                NavView.Rewards -> RewardsScreen(
+                                    state = state,
+                                    onBuyFreeze = {
+                                        if (state.coins >= 300) {
+                                            updateState(state.copy(coins = state.coins - 300, fz = state.fz + 1))
+                                            showToast("Streak freeze added")
+                                        }
+                                    },
+                                    onClaimReward = { r ->
+                                        if (state.coins >= r.c) {
+                                            updateState(state.copy(coins = state.coins - r.c))
+                                            showToast("Enjoy: ${r.t}")
+                                        }
+                                    },
+                                    onDeleteReward = { r -> updateState(state.copy(rewards = state.rewards.filter { it.id != r.id })) },
+                                    onAddReward = { t, c ->
+                                        updateState(state.copy(rewards = state.rewards + Reward(state.id, t, c), id = state.id + 1))
+                                    }
+                                )
+                                NavView.Settings -> SettingsScreen(
+                                    state = state,
+                                    onUpdateName = { newName ->
+                                        updateState(state.copy(name = newName))
+                                        showToast("Profile updated")
+                                    },
+                                    onResetAll = {
+                                        updateState(LifeOSState())
+                                        timerRunning = false
+                                        timerLeft = 3000
+                                        showToast("All data reset")
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    toastMsg?.let { msg ->
+                        Box(
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Brush.horizontalGradient(listOf(p.primary, p.accent)))
+                                .padding(horizontal = 18.dp, vertical = 11.dp)
+                        ) {
+                            Text(msg, color = Color(0xFF07102A), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
                     }
                 }
             }
