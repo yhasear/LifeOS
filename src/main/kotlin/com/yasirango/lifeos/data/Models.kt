@@ -128,5 +128,6 @@ enum class NavView(val label: String, val icon: String) {
     Quests("Quests", "⚑"),
     Recovery("Recovery", "☾"),
     Achievements("Achievements", "♛"),
-    Rewards("Rewards", "★")
+    Rewards("Rewards", "★"),
+    Settings("Settings", "⚙")
 }
