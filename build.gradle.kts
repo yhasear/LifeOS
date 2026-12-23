@@ -34,6 +34,7 @@ compose.desktop {
                 shortcut = true
                 perUserInstall = true
                 upgradeUuid = "a4d9f1b2-7c3e-4b8a-9f1d-2e5c6b7a8d9e"
+                iconFile.set(project.file("src/main/resources/icon.ico"))
             }
         }
     }
