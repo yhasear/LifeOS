@@ -337,7 +337,13 @@ fun main() = application {
                                 ),
                                 modifier = Modifier.padding(start = 12.dp)
                             )
-                            Text("PERSONAL COMMAND CENTER", color = p.muted, fontSize = 10.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 16.dp))
+                            Text(
+                                "PERSONAL COMMAND CENTER",
+                                color = p.muted,
+                                fontSize = 10.sp,
+                                letterSpacing = 0.8.sp,
+                                modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 16.dp)
+                            )
 
                             Row(
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.p1)
@@ -358,36 +364,57 @@ fun main() = application {
                                 }
                             }
 
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(18.dp))
+
+                            val groups = listOf(
+                                "CORE" to listOf(NavView.Dashboard, NavView.Habits, NavView.Goals, NavView.Calendar),
+                                "GROWTH" to listOf(NavView.Study, NavView.Journal, NavView.Analytics, NavView.Trading),
+                                "GAME" to listOf(NavView.Quests, NavView.Recovery, NavView.Achievements, NavView.Rewards),
+                                "SYSTEM" to listOf(NavView.Backups, NavView.Settings)
+                            )
 
                             Column(
                                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                NavView.entries.forEach { view ->
-                                    val selected = view == currentView
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                            .background(
-                                                if (selected) Brush.horizontalGradient(listOf(Color(0xFF2A2070), p.p2))
-                                                else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                                            )
-                                            .clickable { currentView = view }
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Text(view.icon, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
-                                        Text(view.label, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
+                                groups.forEach { (heading, views) ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            text = heading,
+                                            color = p.muted.copy(alpha = 0.6f),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.2.sp,
+                                            modifier = Modifier.padding(start = 12.dp, bottom = 2.dp)
+                                        )
+                                        views.forEach { view ->
+                                            val selected = view == currentView
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        if (selected) Brush.horizontalGradient(listOf(Color(0xFF2A2070), p.p2))
+                                                        else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                                                    )
+                                                    .clickable { currentView = view }
+                                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Text(view.icon, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
+                                                Text(view.label, color = if (selected) Color.White else p.muted, fontSize = 14.sp)
+                                            }
+                                        }
                                     }
                                 }
                             }
 
                             Spacer(Modifier.height(10.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                MiniButton("Export backup", onClick = ::exportBackup)
-                                MiniButton("Import backup", onClick = ::importBackup)
-                            }
+                            Text(
+                                "LifeOS v1.0 · Offline",
+                                color = p.muted.copy(alpha = 0.5f),
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(start = 12.dp)
+                            )
                         }
 
                         // Main Content
